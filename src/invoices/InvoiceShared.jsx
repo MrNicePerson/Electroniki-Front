@@ -52,8 +52,8 @@ export function CustomerBlock({ data }) {
   );
 }
 
-export function ItemsTable({ items = [], startIndex = 0 }) {
-  const rows = items;
+export function ItemsTable({ items = [], startIndex = 0, rowCount = 0 }) {
+  const rows = Array.from({ length: Math.max(items.length, rowCount) }, (_, index) => items[index] || null);
   return (
     <table className="ci-items">
       <thead><tr><th>#</th><th>Item Description</th><th>Qty</th><th>Rate (Rs.)</th><th>Amount (Rs.)</th></tr></thead>

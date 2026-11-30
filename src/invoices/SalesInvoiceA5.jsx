@@ -9,7 +9,6 @@ export default function SalesInvoiceA5({ invoice }) {
   const itemsPerPage = 7;
   const pageCount = invoicePageCount(invoice.items, itemsPerPage);
   const rows = [
-    ['Subtotal', money(invoice.subtotal)],
     ...(invoice.discount ? [['Discount', `- ${money(invoice.discount)}`]] : []),
     ['Total Amount', money(invoice.total), true],
     ['Amount Paid', money(invoice.paid)],
@@ -20,11 +19,11 @@ export default function SalesInvoiceA5({ invoice }) {
   return Array.from({ length: pageCount }, (_, pageIndex) => {
     const lastPage = pageIndex === pageCount - 1;
     const pageItems = invoice.items.slice(pageIndex * itemsPerPage, (pageIndex + 1) * itemsPerPage);
-    const tableHeight = 6 + pageItems.length * 5.7;
+    const tableHeight = 6 + itemsPerPage * 5.7;
     return (
       <InvoicePage key={pageIndex} title="SALES INVOICE" invoice={invoice} lastPage={lastPage} variant="sales" tableHeight={tableHeight} pageNumber={pageIndex + 1} pageCount={pageCount} showPaidStamp={lastPage && invoice.balance <= 0}>
         <CustomerBlock data={invoice} />
-        <ItemsTable items={pageItems} startIndex={pageIndex * itemsPerPage} />
+        <ItemsTable items={pageItems} startIndex={pageIndex * itemsPerPage} rowCount={itemsPerPage} />
         {lastPage ? <>
           <div className="ci-bottom ci-sales-bottom">
             <SummaryTable rows={rows} />

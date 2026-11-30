@@ -13,25 +13,23 @@ export default function InstallmentInvoiceA5({ invoice }) {
     ? `${money(schedule.regularAmount)} × ${schedule.count} Installments`
     : `${schedule.count - 1} × ${money(schedule.regularAmount)} + final ${money(schedule.finalAmount)}`;
   const rows = [
-    ['Subtotal', money(invoice.subtotal)],
     ...(invoice.discount ? [['Discount', `- ${money(invoice.discount)}`]] : []),
-    ...(invoice.markup ? [['Installment markup', `+ ${money(invoice.markup)}`]] : []),
     ['Total Amount', money(invoice.total), true],
     ['Advance Paid', money(invoice.paid)],
     ['Remaining Balance', money(balance), true],
     ['Payment Method', invoice.paymentMethod, true],
     ...(invoice.paymentMethod === 'Bank' && invoice.bankName ? [['Bank', invoice.bankName]] : []),
   ];
-  const itemsPerPage = rows.length >= 8 ? 3 : rows.length === 7 ? 4 : 5;
+  const itemsPerPage = 5;
   const pageCount = invoicePageCount(invoice.items, itemsPerPage);
   return Array.from({ length: pageCount }, (_, pageIndex) => {
     const lastPage = pageIndex === pageCount - 1;
     const pageItems = invoice.items.slice(pageIndex * itemsPerPage, (pageIndex + 1) * itemsPerPage);
-    const tableHeight = 7 + pageItems.length * 7.5;
+    const tableHeight = 7 + itemsPerPage * 7.5;
     return (
       <InvoicePage key={pageIndex} title="INSTALLMENT INVOICE" invoice={invoice} lastPage={lastPage} variant="installment" tableHeight={tableHeight} pageNumber={pageIndex + 1} pageCount={pageCount} showPaidStamp={lastPage && invoice.balance <= 0}>
         <CustomerBlock data={invoice} />
-        <ItemsTable items={pageItems} startIndex={pageIndex * itemsPerPage} />
+        <ItemsTable items={pageItems} startIndex={pageIndex * itemsPerPage} rowCount={itemsPerPage} />
         {lastPage ? <>
           <div className="ci-bottom ci-installment-bottom">
             <SummaryTable rows={rows} />
