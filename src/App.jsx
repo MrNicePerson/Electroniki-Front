@@ -319,6 +319,10 @@ export default function App() {
   const [khataPayNote, setKhataPayNote] = useState('');
   const [savingKhataPayment, setSavingKhataPayment] = useState(false);
   const khataPaymentInFlight = useRef(false);
+  // Stable idempotency key per installment payment, tied to its plan. Reused on
+  // a retry so a lost response can never record the same payment twice, and
+  // cleared on success so the next distinct payment gets a fresh key.
+  const khataPayRequestKey = useRef(null);
   const [savingReminderSetting, setSavingReminderSetting] = useState(false);
 
   // Stock & Products state
@@ -689,17 +693,8 @@ export default function App() {
       const wasEditing = Boolean(editingInvoice);
       setEditingInvoice(null);
       setCart([]);
-      setCustomerId('walkin');
-      setSaleCustomerName('Walk-in customer');
-      setCustomerInfo(null);
-      setSalePhone('');
-      setSaleCnic('');
-      setSaleAddress('');
       setResumedHeldOrderId('');
       setSalePadNo('');
-      setSaleType('cash');
-      setPlan({ months: 12, advance: 15000, percent: 10 });
-      setSalePayment({ method: 'cash', cash: '0', bank: '0', bankName: '', bankAccount: '' });
       resetSaleAmounts();
       notify(wasEditing ? `Invoice ${res.sale.invoiceNo} updated.` : `Sale ${res.sale.invoiceNo} saved!`);
       try {
@@ -940,7 +935,7 @@ export default function App() {
 
   const newSalePageContext = { data, page, cart, setCart, customerId, setCustomerId, saleCustomerName, setSaleCustomerName, salePhone, setSalePhone, saleCnic, setSaleCnic, saleAddress, setSaleAddress, salePadNo, setSalePadNo, customerInfo, setCustomerInfo, billDiscount, setBillDiscount, saleType, setSaleType, plan, setPlan, salePayment, setSalePayment, resumedHeldOrderId, setResumedHeldOrderId, editingInvoice, cancelInvoiceEdit, productSearch, setProductSearch, setSelectedSearchProductId, newQty, setNewQty, newPrice, setNewPrice, showSuggestions, setShowSuggestions, savingSale, setShowInstallmentCustomerModal, setShowNewCustomerModal, setEditingCustomerRecord, showAlert, gross, appliedDiscount, discounted, add, finalTotal, resetSaleAmounts, cashRec, advanceOrPaid, remainingBalance, excessPayment, monthlyInstallment, handleAddItemToCart, updateCartItemField, handleHoldBill, handleSaveSale, dateText, matchingSearchProducts };
   const dashboardPageContext = { data, page, setPage, dashPeriod, setDashPeriod, dashDate, setDashDate, showAlert };
-  const installmentKhataPageContext = { data, page, plan, khataSearch, setKhataSearch, setShowAddInstallmentModal, dateText, refreshWorkspace, showAlert, notify, updateInstallmentReminder, savingReminderSetting };
+  const installmentKhataPageContext = { data, page, plan, khataSearch, setKhataSearch, setShowAddInstallmentModal, setActiveKhataPlan, setKhataPayAmount, dateText, refreshWorkspace, showAlert, notify };
   const stockProductsPageContext = { optionalWarrantyValue, data, page, setPage, inventorySearch, setInventorySearch, inventoryChip, setInventoryChip, stockTab, setStockTab, setEditingProduct, setShowProductModal, showAlert, refreshWorkspace, notify };
   return (
     <>
@@ -1881,17 +1876,24 @@ export default function App() {
                     }
                     khataPaymentInFlight.current = true;
                     setSavingKhataPayment(true);
+                    if (khataPayRequestKey.current?.planId !== activeKhataPlan.id) {
+                      khataPayRequestKey.current = {
+                        planId: activeKhataPlan.id,
+                        key: `khpay-${activeKhataPlan.id}-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`}`,
+                      };
+                    }
                     try {
                       const res = await apiRequest(`/installments/${activeKhataPlan.id}/pay`, {
                         method: 'POST',
                         body: {
-                          idempotencyKey: `khpay-${activeKhataPlan.id}-${Date.now()}`,
+                          idempotencyKey: khataPayRequestKey.current.key,
                           amount: num(khataPayAmount),
                           method: khataPayMethod,
                           bankName: khataPayMethod === 'bank' ? khataPayBank : '',
                           note: khataPayNote,
                         },
                       });
+                      khataPayRequestKey.current = null;
                       setActiveKhataPlan(res.plan);
                       setKhataPayNote('');
                       setKhataPayAmount('');

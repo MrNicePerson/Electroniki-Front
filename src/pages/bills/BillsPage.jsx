@@ -13,6 +13,8 @@ export default function BillsView({ sales = [], installmentPlans = [], bankAccou
   const [payBank, setPayBank] = useState('');
   const [savingPayment, setSavingPayment] = useState(false);
   const paymentInFlight = useRef(false);
+  // Stable idempotency key per balance receipt; reused on retry, cleared on success.
+  const payRequestKey = useRef(null);
 
   const planByInvoice = new Map(installmentPlans.map((plan) => [String(plan.invoiceNo || ''), plan]));
 
@@ -57,10 +59,17 @@ export default function BillsView({ sales = [], installmentPlans = [], bankAccou
     if (paymentInFlight.current) return;
     paymentInFlight.current = true;
     setSavingPayment(true);
+    if (payRequestKey.current?.invoiceNo !== receiveBill.invoiceNo) {
+      payRequestKey.current = {
+        invoiceNo: receiveBill.invoiceNo,
+        key: `receipt-${receiveBill.invoiceNo}-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`}`,
+      };
+    }
     try {
       await apiRequest('/finance/transactions', {
         method: 'POST',
         body: {
+          idempotencyKey: payRequestKey.current.key,
           type: 'customer_receipt',
           direction: 'in',
           amount: amt,
@@ -71,6 +80,7 @@ export default function BillsView({ sales = [], installmentPlans = [], bankAccou
           note: `Balance received on ${receiveBill.invoiceNo}`,
         },
       });
+      payRequestKey.current = null;
       setReceiveBill(null);
       await onRefresh();
       notify(`Received ${money(amt)} on ${receiveBill.invoiceNo}.`);

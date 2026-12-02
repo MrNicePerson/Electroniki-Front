@@ -28,6 +28,8 @@ export default function SuppliersView({
   const [payRef, setPayRef] = useState('');
   const [paying, setPaying] = useState(false);
   const paymentInFlight = useRef(false);
+  // Stable idempotency key per supplier payment; reused on retry, cleared on success.
+  const payRequestKey = useRef(null);
 
   async function handleAddSupplier(e) {
     e.preventDefault();
@@ -59,16 +61,24 @@ export default function SuppliersView({
     if (paymentInFlight.current) return;
     paymentInFlight.current = true;
     setPaying(true);
+    if (payRequestKey.current?.supplierId !== paySupplier.id) {
+      payRequestKey.current = {
+        supplierId: paySupplier.id,
+        key: `suppay-${paySupplier.id}-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`}`,
+      };
+    }
     try {
       await apiRequest(`/suppliers/${paySupplier.id}/pay`, {
         method: 'POST',
         body: {
+          idempotencyKey: payRequestKey.current.key,
           amount: num(payAmount),
           method: payMethod,
           bankName: payMethod === 'bank' ? payBank : '',
           reference: payRef,
         },
       });
+      payRequestKey.current = null;
       setPaySupplier(null);
       await onRefresh();
       notify(`Recorded payment to ${paySupplier.name}.`);

@@ -1,11 +1,30 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig, loadEnv } from 'vite';
+import { defineConfig } from 'vite';
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 
 const backendDirectory = fileURLToPath(new URL('../backend', import.meta.url));
-const backendEnv = loadEnv('development', backendDirectory, 'PORT');
-const backendPort = Number(backendEnv.PORT) || 3000;
+
+// Read backend/.env directly. loadEnv also merges a PORT exported by the
+// surrounding shell, which can point the proxy at this dev server itself.
+function readBackendPort() {
+  for (const file of ['.env.local', '.env']) {
+    try {
+      const contents = readFileSync(path.join(backendDirectory, file), 'utf8');
+      const match = contents.match(/^\s*PORT\s*=\s*"?(\d+)"?/m);
+
+      if (match) return Number(match[1]);
+    } catch {
+      // Fall through to the next candidate file.
+    }
+  }
+
+  return 3000;
+}
+
+const backendPort = readBackendPort();
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],

@@ -21,6 +21,8 @@ export default function ExpensesView({ expenses = [], bankAccounts = [], onRefre
   const [removeAttachment, setRemoveAttachment] = useState(false);
   const [saving, setSaving] = useState(false);
   const saveInFlight = useRef(false);
+  // Stable idempotency key for a new expense; reused on retry, cleared on success.
+  const expenseRequestKey = useRef('');
   const receiptInput = useRef(null);
 
   function openNewExpense() {
@@ -91,9 +93,13 @@ export default function ExpensesView({ expenses = [], bankAccounts = [], onRefre
         });
         notify('Expense updated with audit history.');
       } else {
+        if (!expenseRequestKey.current) {
+          expenseRequestKey.current = `exp-${globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(16).slice(2)}`}`;
+        }
         await apiRequest('/expenses', {
           method: 'POST',
           body: {
+            idempotencyKey: expenseRequestKey.current,
             title,
             category,
             date,
@@ -104,6 +110,7 @@ export default function ExpensesView({ expenses = [], bankAccounts = [], onRefre
             ...attachmentUpdate,
           },
         });
+        expenseRequestKey.current = '';
         notify('Shop expense recorded.');
       }
       setShowModal(false);
