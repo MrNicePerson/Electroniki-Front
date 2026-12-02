@@ -3526,6 +3526,14 @@ textarea:focus-visible {
   body:has(.invoice-preview-backdrop) .invoice-preview-backdrop * { visibility:hidden !important; }
   body:has(.invoice-preview-backdrop) .invoice-preview-backdrop .ci-page,
   body:has(.invoice-preview-backdrop) .invoice-preview-backdrop .ci-page * { visibility:visible !important; }
+  /* Force the browser to print the invoice's backgrounds, gradients and ruled
+     table/grid lines instead of dropping them (Chrome's default). Without this
+     the printed bill loses its header shading and table lines. */
+  body:has(.invoice-preview-backdrop) .invoice-preview-backdrop .ci-page,
+  body:has(.invoice-preview-backdrop) .invoice-preview-backdrop .ci-page * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
   body:has(.invoice-preview-backdrop) .invoice-preview-backdrop .modal {
     position:static !important;
     inset:auto !important;
