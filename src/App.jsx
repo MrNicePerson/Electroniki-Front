@@ -1777,6 +1777,23 @@ export default function App() {
                     <NumericInput name="months" type="text" min="1" step="1" defaultValue="12" required />
                   </label>
                 </div>
+
+                <div className="modal-section" style={{ marginTop: 18 }}>
+                  PURANA KHATA (OPTIONAL)
+                </div>
+                <p className="muted" style={{ margin: '0 0 10px', fontSize: 13 }}>
+                  Agar is customer ka installment pehle se chal raha hai, to yahan ab tak wasool hui raqam aur guzar chuke months likhein. Baqaya khud nikal aayega.
+                </p>
+                <div className="fields">
+                  <label className="field">
+                    Pehle se wasool / already paid (Rs.)
+                    <NumericInput name="alreadyPaid" type="text" min="0" defaultValue="0" />
+                  </label>
+                  <label className="field">
+                    Months already paid
+                    <NumericInput name="monthsPaid" type="text" min="0" step="1" defaultValue="0" />
+                  </label>
+                </div>
               </div>
               <div className="modal-actions">
                 <button
